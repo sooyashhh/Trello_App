@@ -1,68 +1,87 @@
 const express = require("express");
 const app = express();
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const { organizationModel, userModel } = require("./models.js");
 
-const USERS = [
-    {username: "suyash",
-        password:"suyash"
-    }
-];
+console.log(userModel);
 
+// mongoose.connect("mongodb://localhost:27017/Trello")
+// .then(() => {
+//     console.log("Mongo Connected");
+// })
+// .catch((err) => {
+//     console.log("Mongo error", err);
+// })
 
-let USERS_ID = 1;
-let ORGANIZATION_ID = 1;
-let BOARD_ID = 1;
-let ISSUES_ID = 1;
+mongoose.connect("mongodb://127.0.0.1:27017/Trello", {})
+.then(() => {
+    console.log("Mongo Connected");
+})
+.catch((err) => {
+    console.log("Mongo error:", err);
+});
+
 
 app.use(express.json());
 
 //SIGNUP--
-app.post("/sign-up", (req,res) => {
+app.post("/sign-up",async (req,res) => {
     let username = req.body.username;
     let password = req.body.password;
-    
-    let userexits = USERS.find(u => u.username === username);
-    if (userexits) {
-         res.status(411).json({
-            message:"user already exists"
-         });
-        
+
+    const userexists = await userModel.findOne({username});
+
+    if (userexists) {
+        return res.status(411).json({
+            message: "User already exists"
+        });
     }
+    
+    const user = await userModel.create({
+        username,
+        password
+    });
 
-
-    USERS.push({
-        username:username,
-        password:password,
-        id: USERS_ID++
-    })
+    res.json({
+        message: "New User Created",
+        user
+    });
+  
 })
 
 
 //SIGNIN --
-app.post("/sign-in", (req,res) => {
+app.post("/sign-in", async(req,res) => {
     let username = req.body.username;
     let password = req.body.password;
 
-    const userexists = USERS.find(u => u.username === username && u.password === password);
+    
+    const userexists = await userModel.findOne({
+        username,
+        password
+    });
 
     if (!userexists) {
-        res.status(411).json({
+        return res.status(411).json({
             message:"Recheck Your Credentials"
-        })
+        });
     } 
 
-    // if (userexists) {
-    //     console.log(userexists.id)
-    // }
+   
 
     const token = jwt.sign({
-        userId:userexists.id,
+        userId:userexists._id,
     },"super-secret-password")
 
     res.json({
        token
     })
     
+})
+
+app.post("/createorg", async(req,res) => {
+    const 
 })
 
 
